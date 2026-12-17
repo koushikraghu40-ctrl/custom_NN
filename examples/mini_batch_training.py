@@ -1,12 +1,6 @@
 import numpy as np
 
-from neural_network import (
-    NeuralNetwork,
-    linear,
-    linear_derivative,
-    mean_squared_error,
-    mean_squared_error_derivative,
-)
+from neural_network import *
 
 
 inputs = np.linspace(0.0, 1.0, 40).reshape(-1, 1)

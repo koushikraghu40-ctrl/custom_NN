@@ -1,12 +1,6 @@
 import numpy as np
 
-from neural_network import (
-    NeuralNetwork,
-    linear,
-    linear_derivative,
-    mean_squared_error,
-    mean_squared_error_derivative,
-)
+from neural_network import *
 
 
 np.random.seed(42)

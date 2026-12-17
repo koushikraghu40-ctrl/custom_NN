@@ -23,7 +23,12 @@ class DenseLayer:
 
     # d_output is the gradient of the loss with respect to this layer’s activated outputs
     def backward(self, d_output):
-        d_z = d_output * self.activation_derivative(self.z)
+        activation_gradient = np.asarray(self.activation_derivative(self.z))
+        if activation_gradient.ndim == d_output.ndim + 1:
+            # Softmax returns a per-sample Jacobian rather than elementwise derivatives.
+            d_z = np.einsum("...i,...ij->...j", d_output, activation_gradient)
+        else:
+            d_z = d_output * activation_gradient
 
         self.dweights = self.inputs.T @ d_z
         self.dbiases = np.sum(d_z, axis = 0, keepdims = True)
@@ -31,6 +36,3 @@ class DenseLayer:
         return d_inputs
 
 
-# Final training loss: 0.003127772253464341
-# Test RMSE: 0.5992168182091526
-# Test R²: 0.9127271810748756

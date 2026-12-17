@@ -63,3 +63,15 @@ def gelu_derivative(z):
     pdf = np.exp(-0.5 * z**2)/(sqrt(2.0 * pi))
     return cdf + z*pdf
 
+# softmax
+def softmax(z):
+    z = np.asarray(z)
+    shifted = z - np.max(z, axis=-1, keepdims=True)
+    exponentials = np.exp(shifted)
+    return exponentials / np.sum(exponentials, axis=-1, keepdims=True)
+
+def softmax_derivative(z):
+    probabilities = softmax(z)
+    diagonal = probabilities[..., :, None] * np.eye(probabilities.shape[-1])
+    return diagonal - probabilities[..., :, None] * probabilities[..., None, :]
+

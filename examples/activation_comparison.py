@@ -1,23 +1,7 @@
 import numpy as np
 from functools import partial
 
-from neural_network import NeuralNetwork, mean_squared_error, mean_squared_error_derivative
-from neural_network.activations import (
-    relu,
-    relu_derivative,
-    sigmoid,
-    sigmoid_derivative,
-    tanh,
-    tanh_derivative,
-    linear,
-    linear_derivative,
-    leaky_relu,
-    leaky_relu_derivative,
-    elu,
-    elu_derivative,
-    gelu,
-    gelu_derivative,
-)
+from neural_network import *
 
 
 inputs = np.linspace(-2.0, 2.0, 81).reshape(-1, 1)

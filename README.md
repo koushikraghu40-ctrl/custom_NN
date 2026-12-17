@@ -1,139 +1,168 @@
-\\ NEURAL NETWORK \\
+# Neural Network From Scratch
 
-Most people learn neural networks by calling .fit() on a black box. They tune numbers they do not understand ans call it engineering.
+This project is a small neural network library written from scratch in Python using NumPy. It does not use PyTorch or TensorFlow. Its object-oriented design lets you choose the size and activation of each layer without changing the library source code.
 
-This library goes the other way. Python, Numpy, and seven small files. Nothing hides behind autograd. you can read the whole thing in one sitting, trace every matrix multiply by hand, and change the shape of a network without touching the libraray.
+## How the Network Works
 
+The network sends input data forward to make predictions. It then measures the error and sends gradients backward to update the weights and biases.
 
-\\ WHAT MATTERS \\
+```mermaid
+flowchart LR
+    X[Input data] --> D[DenseLayer<br/>weights and biases]
+    D --> A[Activation function]
+    A --> P[Predictions]
+    P --> L[Loss function]
+    L --> LD[Loss derivative]
+    LD --> B[Backward pass<br/>calculate gradients]
+    B --> G[GradientDescent update]
+    G -. updates weights and biases .-> D
+```
 
-A network is not a fixed diagram. it is a list of widths and a list of rulers for bending numbers.
+## Project Structure
 
-Give Neural Network [1,1] and you wwill get a line. Give it [5,16,8,4,1] with different activations on every jump and you get a deep regressor. The library does not care. It builds one \ DenseLayer \ per connection and stays out of your way.
+```text
+custom_NN/
+├── neural_network/
+│   ├── __init__.py          # Public classes and functions
+│   ├── activations.py       # Activation functions and derivatives, including softmax
+│   ├── layer.py             # Dense layer forward and backward calculations
+│   ├── losses.py            # Regression and classification losses
+│   ├── metrics.py           # RMSE and R² evaluation metrics
+│   ├── network.py           # Network creation, training, and prediction
+│   └── optimizer.py         # Gradient descent weight updates
+├── examples/
+│   ├── activation_comparison.py      # Compare activation functions
+│   ├── full_complete_example.py      # Train and evaluate a deep housing model
+│   ├── loss_comparison.py            # Compare MSE and MAE with an outlier
+│   ├── mini_batch_training.py        # Compare different batch sizes
+│   ├── multi_output_regression.py   # Predict more than one target
+│   ├── sample_housing.csv            # Example housing data
+│   └── validation_early_stopping.py # Train with validation and early stopping
+├── .gitignore               # Files Git should ignore
+├── pyproject.toml           # Package build and install settings
+├── requirements.txt         # NumPy and pandas for the examples
+└── README.md                # Project guide
+```
 
+## Installation
 
-\\ THE PARTS \\
+From the project root, install the library with:
 
-Every file has one job . When a file starts doing two jobs, split it.
+```bash
+pip install .
+```
 
-" layer.py "
+For development, use an editable install instead:
 
-holds DenseLayer. A layer owns weights, baises, one actvation, and its derivative. It remembers what came in so it can explain what went wrong on the way back.
+```bash
+pip install -e .
+```
 
-" network.py "
+The core library needs NumPy. To install the extra dependency used by the CSV example, install the example requirements:
 
-holds \ NeuralNetwork \ . It wires layers together, runs data forward, runs error backward, shuffles rows, and stops early when validation stops getting better.
-
-" optimizer.py "
-
-holds \ GradientDescent \ . One job : move weights and biases opposite their gradients by 'learning_rate' .
-
-" activations.py "
-
-holds relu, sigmoid, tanh, linear, leaky_relu, elu and gelu, each paired with its derivative.
-
-" losses.py "
-
-holds mean_squared_error and mean_absoulte_error, each paired with its derivative.
-
-" metrics.py "
-
-holds rmse and r2_scorce. Metrics judge a model. Losses steer it. Do not mix them up.
-
-" init_.py "
-
-decides what a stranger sees when they import package.
-
-
-\\ HOW ONE STEP ACTUALLY WORKS \\
-
-Suppose inputs has shape (batch_size, input_size).
-Textbooks write a single column vector as z = W a + b. Here, each row is one sample, so the code writes:
-
-z = inputs @ weights + biases
-output = activation(z)
-
-weights has shape (input_size, output_size). biases has shape (1, output_size) and stretches across every row in the batch.
-
-That is the easy half. Backpropagation is where people wave their hands. Do not wave your hands.
-
-The loss hands the last layer d_output, which asks: if this layer's output nudges up, how fast does the loss move? First, cross the activation in reverse:
-
-d_z = d_output * activation_derivative(z)
-
-dweights = inputs.T @ d_z
-dbiases = np.sum(d_z, axis=0, keepdims=True)
-d_inputs = d_z @ weights.T
-
-Then GradientDescent.update(layer) subtracts learning_rate * dweights and learning_rate * dbiases. No magic. Just the chain rule, written where you can see it.
-
-
-\\ SETUP \\
-
-python -m venv .venv
-source .venv/bin/activate
+```bash
 pip install -r requirements.txt
+```
 
+## Quickstart
 
-\\ BUILD A NETWORK \\
+This example builds a one-layer network, trains it to learn a straight line, and predicts a new value:
 
+```python
 import numpy as np
-from neural_network import (
-    NeuralNetwork,
-    relu,
-    relu_derivative,
-    tanh,
-    tanh_derivative,
-    linear,
-    linear_derivative,
-    mean_squared_error,
-    mean_squared_error_derivative,
-)
+from neural_network import *
 
-rng = np.random.default_rng(42)
-inputs = rng.normal(size=(120, 5))
-targets = (
-    2.0 * inputs[:, 0]
-    - 1.5 * inputs[:, 1]
-    + 0.5 * inputs[:, 2] ** 2
-    + 0.3 * inputs[:, 3] * inputs[:, 4]
-).reshape(-1, 1)
+inputs = np.array([[0.0], [1.0], [2.0], [3.0]])
+targets = np.array([[1.0], [3.0], [5.0], [7.0]])
 
 model = NeuralNetwork(
-    layer_sizes=[5, 16, 8, 4, 1],
-    activation_pairs=[
-        (relu, relu_derivative),
-        (tanh, tanh_derivative),
-        (relu, relu_derivative),
-        (linear, linear_derivative),
-    ],
+    layer_sizes=[1, 1],
+    activation_pairs=[(linear, linear_derivative)],
 )
 
 history = model.fit(
     inputs,
     targets,
-    epochs=1500,
+    epochs=1000,
     learning_rate=0.01,
-    batch_size=16,
     loss_function=mean_squared_error,
     loss_derivative=mean_squared_error_derivative,
 )
 
-print(model.predict(inputs[:3]))
+print(model.predict(np.array([[4.0]])))
+```
 
-Run examples from the repository root:
+`layer_sizes` gives the number of values in each layer. Provide one activation and its derivative for every connection between layers. The network creates the required `DenseLayer` objects automatically.
 
-python examples/your_script.py
+Run an example from the project root with:
 
+```bash
+python examples/full_complete_example.py
+```
 
-\\ CHOICES AND SHARP EDGES \\
+## Core Classes
 
-• Starting weights are np.random.randn(input_size, output_size) * np.sqrt(1.0 / input_size). Simple to read. In deeper networks, small weights shrink signals fast.
+| Class | What it does |
+|---|---|
+| `NeuralNetwork` | Builds the layers, trains on data, and makes predictions. |
+| `DenseLayer` | Applies weights, biases, and an activation function to a layer of data. |
+| `GradientDescent` | Updates weights and biases using their gradients and a learning rate. |
 
-• Passing (fn, fn_derivative) pairs keeps the code honest—you see both halves. The price is discipline. If you change alpha on leaky_relu or elu, change it on the derivative too with functools.partial.
+## Activation Functions
 
-• MSE squares big mistakes, so one wild point drags a line toward it. MAE pushes with constant size (sign(y_pred - y_true) / size), so outliers bully it less.
+| Function | What it does | Common use |
+|---|---|---|
+| `relu` | Returns zero for negative values and keeps positive values. | A simple default for hidden layers. |
+| `leaky_relu` | Keeps positive values and gives negative values a small slope. | Hidden layers when you want a gradient for negative inputs. |
+| `elu` | Keeps positive values and smoothly curves negative values toward a limit. | Hidden layers that benefit from smooth negative outputs. |
+| `gelu` | Smoothly gates values instead of making a sharp cutoff. | Smooth hidden-layer activation. |
+| `sigmoid` | Maps values between 0 and 1. | Probability-like outputs or gates. |
+| `tanh` | Maps values between -1 and 1. | Hidden layers when centered outputs are useful. |
+| `linear` | Leaves values unchanged. | Regression output layers. |
+| `softmax` | Converts scores into class probabilities that sum to 1 for each row. | Output layer for multi-class classification; pair with categorical cross-entropy. |
 
-• Smaller batches do not make each gradient smarter. They make more updates per epoch. Compare step counts, not just epoch counts.
+Each activation has a matching derivative function for the backward pass. Softmax uses its full Jacobian during backpropagation. For `leaky_relu` and `elu`, use the same `alpha` value for the activation and its derivative if you change the default.
 
-• Early stopping watches validation loss, not training loss. Training loss flatters you. Validation loss tells you what happens on data the network did not memorize.
+## Loss Functions and Metrics
+
+| Function | Type | When to use it |
+|---|---|---|
+| `mean_squared_error` | Loss | Training when large errors should count much more than small errors. |
+| `mean_absolute_error` | Loss | Training when you want an error measure that is less affected by outliers. |
+| `binary_cross_entropy` | Loss | Binary labels with a `sigmoid` output. |
+| `categorical_cross_entropy` | Loss | One-hot class labels with a `softmax` output. |
+| `rmse` | Metric | Reporting prediction error in the same units as the target. Lower is better. |
+| `r2_score` | Metric | Summarizing how well predictions explain variation in the target. A value closer to 1 is better; it can be negative. |
+
+Losses guide training. Metrics help evaluate a model. The categorical loss derivative is with respect to the softmax probabilities; the softmax Jacobian converts it to the gradient needed by the preceding layer.
+
+## Examples
+
+Run scripts from the project root with `python examples/<script>.py`.
+
+| Script | What it demonstrates |
+|---|---|
+| `binary_classification.py` | Learns the XOR pattern with a sigmoid output and binary cross-entropy. |
+| `multiclass_classification.py` | Learns three coordinate clusters with one-hot labels and softmax. |
+| `full_complete_example.py` | Loads housing data with pandas, scales it, trains a deep network with validation and early stopping, and reports regression metrics. |
+| `activation_comparison.py` | Trains the same small model with the available activation functions. |
+| `loss_comparison.py` | Compares MSE and MAE when the training data contains an outlier. |
+| `mini_batch_training.py` | Compares training with batch sizes 1, 8, and full batch. |
+| `multi_output_regression.py` | Learns to predict two targets from one input. |
+| `validation_early_stopping.py` | Uses validation loss to stop training and restore the best model weights. |
+
+### Example Results
+
+These are results from the example scripts with their current settings. Training results can vary if the data, random seed, or settings change.
+
+| Experiment | Observed result | Takeaway |
+|---|---|---|
+| Activation comparison | On the curved target, Tanh reached MSE `0.001752`, Leaky ReLU `0.002645`, and Linear `1.493539`. | Non-linear activations fit this curved pattern much better than a linear hidden layer. |
+| Outlier comparison | At `x = 0`, the target without the outlier is 1. MSE predicted about `1.195`; MAE predicted about `1.005`. | The MAE-trained line stayed closer to the ordinary data in this outlier example. |
+| Batch-size comparison | After 100 epochs, final MSE was about `1.03e-16` for batch 1, `0.000794` for batch 8, and `0.02199` for full batch. | Batch 1 makes 40 updates per epoch, batch 8 makes 5, and full batch makes 1. The script compares learning progress, not wall-clock speed. |
+
+The MSE and MAE loss values use different definitions, so their raw values should not be compared directly.
+
+## Requirements and Scope
+
+The `neural_network` package uses Python and NumPy only. It has no PyTorch or TensorFlow dependency. Pandas is used only by the housing example to read its CSV file; it is not imported by the core library.
